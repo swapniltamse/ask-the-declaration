@@ -141,7 +141,7 @@ for (const l of lenses) {
 }
 
 // sitemap.xml (top pages + rights + lenses)
-const staticUrls = ["/", "/how.html", "/about.html", "/review.html", "/rights/", "/lenses/"];
+const staticUrls = ["/", "/how.html", "/about.html", "/press.html", "/review.html", "/rights/", "/lenses/"];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${[...staticUrls.map((u) => SITE + u), ...urls, ...lensUrls].map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
