@@ -1315,6 +1315,12 @@
         }
       }
 
+      // Generated answers are switched off (Dec 8, 2026). A 14-question test of hot-button
+      // queries showed the small synthesizer stating falsehoods, e.g. "The President of the
+      // United States cannot be impeached." The site shows only exact quotations and
+      // human-written answers until generation passes a factual eval. Flip to true to restore.
+      const SYNTHESIS_ENABLED = false;
+
       // ---------- Optional: richer answers via on-device WebGPU generation (Phase 2) ----------
       // Opt-in. Offered only when the browser exposes WebGPU (navigator.gpu). Downloads a small
       // instruct model once via WebLLM, then generates a grounded answer from the retrieved
@@ -1496,6 +1502,34 @@
 
       const ANSWER_THRESHOLD = 0.6; // paraphrases score 0.63+, off-topic stays under 0.2
 
+      // ---------- Named provisions: "Second Amendment", "amendment 10", "Article I, Section 8" ----------
+      const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII", "XXIII", "XXIV", "XXV", "XXVI", "XXVII"];
+      const ORDINAL = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth", "twenty-first", "twenty-second", "twenty-third", "twenty-fourth", "twenty-fifth", "twenty-sixth", "twenty-seventh"];
+      const toNum = (t) => {
+        t = t.toLowerCase().replace(/\s+/g, "-");
+        if (/^\d+(st|nd|rd|th)?$/.test(t)) return parseInt(t, 10);
+        const o = ORDINAL.indexOf(t);
+        if (o > 0) return o;
+        const r = ROMAN.indexOf(t.toUpperCase());
+        return r > 0 ? r : 0;
+      };
+      function namedProvisions(q) {
+        const s = q.toLowerCase();
+        const found = [];
+        const add = (pred) => { const c = index.chunks.find(pred); if (c && !found.includes(c)) found.push(c); };
+        const amend = (n) => { if (n >= 1 && n <= 27) add((c) => c.section === `Amendment ${ROMAN[n]}` || c.section.startsWith(`Amendment ${ROMAN[n]} (`)); };
+        const ord = "(twenty[- ]?(?:first|second|third|fourth|fifth|sixth|seventh)|twentieth|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|\\d{1,2}(?:st|nd|rd|th))";
+        for (const m of s.matchAll(new RegExp(`\\b${ord}\\s+amendment\\b`, "g"))) amend(toNum(m[1]));
+        for (const m of s.matchAll(/\bamendment\s+(\d{1,2}|[ivxl]{1,6})\b/g)) amend(toNum(m[1]));
+        for (const m of s.matchAll(/\barticle\s+(\d|[ivx]{1,4})\b(?:\s*,?\s*section\s+(\d{1,2}))?/g)) {
+          const a = ROMAN[toNum(m[1])];
+          if (!a) continue;
+          if (m[2]) add((c) => c.source === "U.S. Constitution" && c.section === `Article ${a}, Section ${parseInt(m[2], 10)}`);
+          else add((c) => c.source === "U.S. Constitution" && (c.section === `Article ${a}` || c.section === `Article ${a}, Section 1`));
+        }
+        return found.slice(0, 3);
+      }
+
       async function ask(q) {
         // 1776 easter egg
         if (q.trim() === "1776") {
@@ -1568,12 +1602,20 @@
             .slice(0, 5);
         }
 
+        // A question that names a provision ("the Tenth Amendment", "Article II, Section 4")
+        // gets that exact passage first. Embeddings miss "Tenth" vs "Amendment X"; a parser does not.
+        const named = namedProvisions(q);
+        if (named.length) {
+          const namedIds = new Set(named.map((c) => c.id));
+          hits = named.map((c) => ({ c, s: null })).concat(hits.filter((h) => !namedIds.has(h.c.id))).slice(0, 5);
+        }
+
         if (!curated && !hits.length) {
           results.innerHTML =
             '<p class="noresult">The founders are silent on this one. Try rephrasing, or ask about rights, powers, or grievances.</p>';
         }
         // Low-confidence guardrail: weak matches are framed as loosely related, not answers
-        if (!curated && hits.length && (hits[0].rerank != null ? hits[0].rerank < 0.5 : hits[0].s < 0.32)) {
+        if (!curated && hits.length && hits[0].s !== null && (hits[0].rerank != null ? hits[0].rerank < 0.5 : hits[0].s < 0.32)) {
           const lc = document.createElement("p");
           lc.className = "lowconf";
           lc.textContent =
@@ -1592,14 +1634,18 @@
         const sources = [...new Set(hits.map(h => h.c.source))];
         const multiSource = sources.length > 1 && hits.length > 1;
         const canSynthesize = !curated && hits.length >= 2 && hits[0].s >= 0.28;
+        const showSynthesis = SYNTHESIS_ENABLED && (canSynthesize || multiSource);
 
         if (canSynthesize || multiSource) {
           // Synthesis placeholder — fills in async while user reads passages
-          const synCard = document.createElement("article");
-          synCard.className = "synthesis loading";
-          const docLabel = multiSource ? `${sources.length} founding documents` : sources[0];
-          synCard.innerHTML = `<div class="synthesis-kicker">Founders' Synthesis <span style="font-weight:normal;text-transform:none;letter-spacing:0">&#10022; generating…</span></div><p style="opacity:0.5;font-style:italic">Reasoning across ${docLabel}…</p>`;
-          results.appendChild(synCard);
+          let synCard = null;
+          if (showSynthesis) {
+            synCard = document.createElement("article");
+            synCard.className = "synthesis loading";
+            const docLabel = multiSource ? `${sources.length} founding documents` : sources[0];
+            synCard.innerHTML = `<div class="synthesis-kicker">Founders' Synthesis <span style="font-weight:normal;text-transform:none;letter-spacing:0">&#10022; generating…</span></div><p style="opacity:0.5;font-style:italic">Reasoning across ${docLabel}…</p>`;
+            results.appendChild(synCard);
+          }
           // Grouped by source if multi-source, flat otherwise
           if (multiSource) {
             sources.forEach(src => {
@@ -1649,13 +1695,15 @@
             synCard.append(k, p, d);
             if (hasWebGPU() && !webllmReady) synCard.appendChild(makeUpgradeBtn());
           };
-          (async () => {
-            let text = webllmReady ? await generateWebLLM(q, hits) : null;
-            if (!text) text = await generateSynthesis(q, hits);
-            if (text) renderSynthAnswer(text);
-            else synCard.remove();
-          })();
-          loadGenerator(); // warm the lightweight synthesizer for next query
+          if (showSynthesis) {
+            (async () => {
+              let text = webllmReady ? await generateWebLLM(q, hits) : null;
+              if (!text) text = await generateSynthesis(q, hits);
+              if (text) renderSynthAnswer(text);
+              else synCard.remove();
+            })();
+            loadGenerator(); // warm the lightweight synthesizer for next query
+          }
         } else {
           // Curated answer present or single weak hit — flat rendering, no synthesis
           hits.forEach((h, i) => results.appendChild(makeResultEl(h, i + (curated ? 1 : 0))));

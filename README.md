@@ -4,7 +4,7 @@ Semantic search over America's founding documents, built for the country's 250th
 
 **Live site: https://askthedeclaration.com**
 
-Ask a question in plain English and get the founders' own words back, with exact citations like *Article I, Section 8* or *Grievance 17*. Every passage carries a plain-English explainer, common questions get a curated short answer in modern words, and a flag map traces how twelve countries forked the American template, from France in 1789 to India in 1950. When multiple passages match, a small browser-side model synthesizes a grounded answer from the retrieved text.
+Ask a question in plain English and get the founders' own words back, with exact citations like *Article I, Section 8* or *Grievance 17*. Every passage carries a plain-English explainer, common questions get a curated short answer in modern words, and a flag map traces how twelve countries forked the American template, from France in 1789 to India in 1950. Generated answers are switched off as of December 2026, after a hot-button test found the small synthesizer stating falsehoods; the site shows only exact quotations and human-written answers (flag `SYNTHESIS_ENABLED` in `public/index.html`). A question that names a provision, such as "the Tenth Amendment" or "Article II, Section 4", always gets that passage first.
 
 The whole thing runs with **no servers, no API keys, and no tracking**. Your question never leaves your browser.
 

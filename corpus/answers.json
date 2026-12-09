@@ -210,5 +210,55 @@
    54,
    107
   ]
+ },
+ {
+  "question": "Who can declare war?",
+  "answer": "Congress. Article I, Section 8 gives Congress the power \"To declare War.\" Article II, Section 2 makes the President \"Commander in Chief\" of the Army and Navy, and Article I, Section 10 bars the states from engaging in war unless invaded or in imminent danger.",
+  "chunkIds": [
+   40,
+   44,
+   42
+  ]
+ },
+ {
+  "question": "What powers does the President have?",
+  "answer": "Article II vests \"The executive Power\" in the President. Section 2 makes the President Commander in Chief and gives the power to grant pardons, make treaties with the consent of two thirds of the Senate, and nominate ambassadors, judges and other officers. Section 3 adds reporting on the State of the Union and the duty to \"take Care that the Laws be faithfully executed.\"",
+  "chunkIds": [
+   43,
+   44,
+   45
+  ]
+ },
+ {
+  "question": "Can the President be impeached?",
+  "answer": "Yes. Article II, Section 4 says the President \"shall be removed from Office on Impeachment for, and Conviction of, Treason, Bribery, or other high Crimes and Misdemeanors.\" The House has the \"sole Power of Impeachment\" (Article I, Section 2). The Senate tries the case, the Chief Justice presides when the President is tried, and conviction takes two thirds of the Senators present (Article I, Section 3).",
+  "chunkIds": [
+   46,
+   34,
+   35
+  ]
+ },
+ {
+  "question": "Can the President pardon himself?",
+  "answer": "The text does not say. Article II, Section 2 gives the President \"Power to grant Reprieves and Pardons for Offenses against the United States, except in Cases of impeachment.\" It names no other limit and does not address self-pardons, and no court has decided the question.",
+  "chunkIds": [
+   44,
+   46
+  ]
+ },
+ {
+  "question": "Is there separation of church and state?",
+  "answer": "The phrase is not in the Constitution. The First Amendment says \"Congress shall make no law respecting an establishment of religion, or prohibiting the free exercise thereof,\" and Article VI says \"no religious Test shall ever be required\" for federal office. The phrase \"separation between church and state\" comes from Thomas Jefferson's 1802 letter to the Danbury Baptists.",
+  "chunkIds": [
+   57,
+   55
+  ]
+ },
+ {
+  "question": "Can someone who joined an insurrection hold office?",
+  "answer": "That is Section 3 of the 14th Amendment. It bars from federal and state office anyone who, after taking an oath as an official to support the Constitution, engaged in insurrection or rebellion against it or gave aid or comfort to its enemies. Congress can remove that bar by a two-thirds vote of each House. This site currently holds only Section 1 of the 14th Amendment, so read Section 3 in full at the National Archives (archives.gov).",
+  "chunkIds": [
+   94
+  ]
  }
 ]
